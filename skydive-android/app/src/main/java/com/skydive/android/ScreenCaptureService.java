@@ -24,11 +24,11 @@ import android.view.WindowManager;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 
-/** Low-rate, downscaled screen capture. Never retains full-resolution Bitmaps. */
+/** Low-rate, reduced-resolution screen capture. Full-resolution frames are never allocated. */
 public class ScreenCaptureService extends Service {
     private static volatile ScreenCaptureService instance;
     private static volatile byte[] latestFrameJpeg;
-    private static volatile int frameWidth, frameHeight, screenWidth, screenHeight;
+    private static volatile int screenWidth, screenHeight, frameWidth, frameHeight;
     private static volatile float coordinateScaleX = 1f, coordinateScaleY = 1f;
     private MediaProjection projection;
     private VirtualDisplay display;
@@ -36,8 +36,8 @@ public class ScreenCaptureService extends Service {
     private HandlerThread captureThread;
     private Handler captureHandler;
     private volatile long lastFrameAt;
-    private static final long MIN_FRAME_INTERVAL_MS = 900;
-    private static final int MAX_FRAME_EDGE = 900;
+    private static final long MIN_FRAME_INTERVAL_MS = 1000;
+    private static final int MAX_FRAME_EDGE = 1280;
 
     public static ScreenCaptureService get() { return instance; }
     public static byte[] copyLatestFrame() {
@@ -48,11 +48,9 @@ public class ScreenCaptureService extends Service {
     public static float mapY(float y) { return Math.max(0, Math.min(screenHeight - 1, y * coordinateScaleY)); }
 
     @Override public void onCreate() {
-        super.onCreate();
-        instance = this;
+        super.onCreate(); instance = this;
         captureThread = new HandlerThread("SkydiveCapture", android.os.Process.THREAD_PRIORITY_BACKGROUND);
-        captureThread.start();
-        captureHandler = new Handler(captureThread.getLooper());
+        captureThread.start(); captureHandler = new Handler(captureThread.getLooper());
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -87,21 +85,21 @@ public class ScreenCaptureService extends Service {
         DisplayMetrics dm = new DisplayMetrics();
         wm.getDefaultDisplay().getRealMetrics(dm);
         screenWidth = dm.widthPixels; screenHeight = dm.heightPixels;
-        int dpi = dm.densityDpi;
         float scale = Math.min(1f, MAX_FRAME_EDGE / (float) Math.max(screenWidth, screenHeight));
         frameWidth = Math.max(1, Math.round(screenWidth * scale));
         frameHeight = Math.max(1, Math.round(screenHeight * scale));
+        int captureDpi = Math.max(1, Math.round(dm.densityDpi * scale));
         coordinateScaleX = screenWidth / (float) frameWidth;
         coordinateScaleY = screenHeight / (float) frameHeight;
-        reader = ImageReader.newInstance(screenWidth, screenHeight, PixelFormat.RGBA_8888, 2);
-        display = projection.createVirtualDisplay("SkydiveScreen", screenWidth, screenHeight, dpi,
+        // Android renders the virtual display at reduced resolution, avoiding a full-size frame.
+        reader = ImageReader.newInstance(frameWidth, frameHeight, PixelFormat.RGBA_8888, 2);
+        display = projection.createVirtualDisplay("SkydiveScreen", frameWidth, frameHeight, captureDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.getSurface(), null, captureHandler);
         reader.setOnImageAvailableListener(this::consumeFrame, captureHandler);
     }
 
     private void consumeFrame(ImageReader source) {
-        Image image = null;
-        Bitmap full = null, scaled = null;
+        Image image = null; Bitmap bitmap = null;
         try {
             long now = android.os.SystemClock.elapsedRealtime();
             if (now - lastFrameAt < MIN_FRAME_INTERVAL_MS) { image = source.acquireLatestImage(); return; }
@@ -112,23 +110,21 @@ public class ScreenCaptureService extends Service {
             ByteBuffer src = plane.getBuffer().duplicate();
             int pixelStride = plane.getPixelStride(), rowStride = plane.getRowStride();
             int width = image.getWidth(), height = image.getHeight();
-            byte[] compactPixels = new byte[width * height * pixelStride];
+            byte[] pixels = new byte[width * height * pixelStride];
             for (int y = 0; y < height; y++) {
                 src.position(y * rowStride);
-                src.get(compactPixels, y * width * pixelStride, width * pixelStride);
+                src.get(pixels, y * width * pixelStride, width * pixelStride);
             }
-            full = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            full.copyPixelsFromBuffer(ByteBuffer.wrap(compactPixels));
-            scaled = Bitmap.createScaledBitmap(full, frameWidth, frameHeight, false);
-            ByteArrayOutputStream out = new ByteArrayOutputStream(160 * 1024);
-            scaled.compress(Bitmap.CompressFormat.JPEG, 58, out);
+            bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(pixels));
+            ByteArrayOutputStream out = new ByteArrayOutputStream(96 * 1024);
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 55, out);
             latestFrameJpeg = out.toByteArray();
         } catch (Throwable ignored) {
-            // Dropping a frame is preferable to crashing the capture service.
+            // Drop a frame instead of taking down the capture service.
         } finally {
             if (image != null) image.close();
-            if (scaled != null && scaled != full) scaled.recycle();
-            if (full != null) full.recycle();
+            if (bitmap != null) bitmap.recycle();
         }
     }
 
