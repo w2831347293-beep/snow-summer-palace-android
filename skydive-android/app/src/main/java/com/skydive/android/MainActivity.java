@@ -2,6 +2,7 @@ package com.skydive.android;
 import android.app.*;
 import android.content.*;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.media.projection.MediaProjectionManager;
 import android.os.*;
 import android.text.InputType;
@@ -61,7 +62,7 @@ public class MainActivity extends Activity {
     }
     private void setStatus(String s){if(status!=null)status.setText(s);}
     @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==REQ_CAPTURE){if(result==RESULT_OK&&data!=null){Intent i=new Intent(this,ScreenCaptureService.class);i.putExtra("resultCode",result);i.putExtra("data",data);if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);permissionStatus.setText("已请求屏幕共享。请保持系统共享提示可见。");}else permissionStatus.setText("屏幕共享未授权。");}}
-    private TextView label(String s,int size,boolean bold,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,1);return t;}
+    private TextView label(String s,int size,boolean bold,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);return t;}
     private void cardTitle(LinearLayout root,String s){root.addView(label(s,14,true,accent),space(0,2,0,4));}
     private EditText field(String hint,String value,boolean secret){EditText e=new EditText(this);e.setSingleLine(true);e.setText(value);e.setHint(hint);e.setTextColor(white);e.setHintTextColor(muted);e.setPadding(dp(14),dp(11),dp(14),dp(11));e.setBackground(round(panel,12));if(secret)e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);return e;}
     private Button button(String s,int color,int textColor){Button b=new Button(this);b.setText(s);b.setTextColor(textColor);b.setAllCaps(false);b.setTextSize(14);b.setBackground(round(color,14));return b;}
