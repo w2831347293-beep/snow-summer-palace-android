@@ -79,6 +79,7 @@ public class AgentEngine {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         activeConnection = c;
         try {
+            if (stop) throw new InterruptedException("Task stopped");
             c.setRequestMethod("POST"); c.setConnectTimeout(10000); c.setReadTimeout(20000); c.setDoOutput(true);
             c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("Authorization", "Bearer " + apiKey);
             byte[] request = body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
