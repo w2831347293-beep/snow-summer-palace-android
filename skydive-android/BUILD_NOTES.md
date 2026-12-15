@@ -8,3 +8,5 @@
 - The Stop control closes both the agent and the screen-capture foreground service.
 - Tasks are capped at 12 model decisions.
 - Static review is not a substitute for successful CI and Xiaomi/HyperOS device testing.
+
+CI now pins the runner's Android SDK path explicitly to avoid setup-action PATH detection issues.
