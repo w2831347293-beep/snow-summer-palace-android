@@ -1,5 +1,6 @@
 package com.skydive.android;
 import android.graphics.Bitmap;
+import android.accessibilityservice.AccessibilityService;
 import android.util.Base64;
 import org.json.*;
 import java.io.*;
@@ -21,7 +22,7 @@ public class AgentEngine {
    if(a.equals("ask_user")){listener.onStatus("需要你确认："+d.optString("question",reason));return;}
    SkydiveAccessibilityService s=SkydiveAccessibilityService.get();if(s==null){listener.onStatus("请启用无障碍服务");return;}
    boolean ok=false;
-   switch(a){case "tap":ok=s.tap((float)d.optDouble("x"),(float)d.optDouble("y"));break;case "swipe":ok=s.swipe((float)d.optDouble("x1"),(float)d.optDouble("y1"),(float)d.optDouble("x2"),(float)d.optDouble("y2"),d.optLong("duration",350));break;case "type":ok=s.typeText(d.optString("text"));break;case "back":ok=s.performGlobalAction(GLOBAL_ACTION_BACK);break;case "home":ok=s.performGlobalAction(GLOBAL_ACTION_HOME);break;case "open_app":ok=s.openApp(d.optString("package"));break;case "wait":ok=true;break;default:listener.onStatus("不支持的操作："+a);return;}
+   switch(a){case "tap":ok=s.tap((float)d.optDouble("x"),(float)d.optDouble("y"));break;case "swipe":ok=s.swipe((float)d.optDouble("x1"),(float)d.optDouble("y1"),(float)d.optDouble("x2"),(float)d.optDouble("y2"),d.optLong("duration",350));break;case "type":ok=s.typeText(d.optString("text"));break;case "back":ok=s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);break;case "home":ok=s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);break;case "open_app":ok=s.openApp(d.optString("package"));break;case "wait":ok=true;break;default:listener.onStatus("不支持的操作："+a);return;}
    if(!ok)listener.onStatus("操作未确认成功，重新观察…");Thread.sleep(a.equals("wait")?1000:1100);
   }if(!stop)listener.onStatus("达到本轮 15 步上限。");
  }
@@ -34,7 +35,7 @@ public class AgentEngine {
   msgs.put(new JSONObject().put("role","user").put("content",content));body.put("messages",msgs);
   HttpURLConnection h=(HttpURLConnection)new URL(u).openConnection();h.setRequestMethod("POST");h.setConnectTimeout(20000);h.setReadTimeout(45000);h.setDoOutput(true);h.setRequestProperty("Content-Type","application/json");h.setRequestProperty("Authorization","Bearer "+key);try(OutputStream os=h.getOutputStream()){os.write(body.toString().getBytes("UTF-8"));}
   int code=h.getResponseCode();InputStream in=code>=200&&code<300?h.getInputStream():h.getErrorStream();String response=read(in);if(code<200||code>=300)throw new IOException("HTTP "+code+": "+response.substring(0,Math.min(400,response.length())));
-  String text=new JSONObject(response).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();if(text.startsWith("```"))text=text.replaceFirst("^\\```[a-zA-Z]*\\\\s*","").replaceFirst("\\\\s*\\```$","");int x=text.indexOf('{'),y=text.lastIndexOf('}');if(x<0||y<x)throw new IOException("模型未返回 JSON："+text);return new JSONObject(text.substring(x,y+1));
+  String text=new JSONObject(response).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();if(text.startsWith("```"))text=text.replace("```json","").replace("```","").trim();int x=text.indexOf('{'),y=text.lastIndexOf('}');if(x<0||y<x)throw new IOException("模型未返回 JSON："+text);return new JSONObject(text.substring(x,y+1));
  }
  private String read(InputStream in)throws Exception{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while(in!=null&&(n=in.read(b))!=-1)o.write(b,0,n);return o.toString("UTF-8");}
 }
