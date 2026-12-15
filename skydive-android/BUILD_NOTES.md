@@ -10,3 +10,5 @@
 - Static review is not a substitute for successful CI and Xiaomi/HyperOS device testing.
 
 CI now pins the runner's Android SDK path explicitly to avoid setup-action PATH detection issues.
+
+CI setup now requests only platform-tools from setup-android; obsolete legacy tools package is excluded.
