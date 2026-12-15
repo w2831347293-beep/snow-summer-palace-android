@@ -26,6 +26,13 @@ jobs:
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - run: gradle --no-daemon assembleDebug
         working-directory: skydive-android
+      - name: Run Android lint
+        run: gradle --no-daemon lintDebug
+        working-directory: skydive-android
+      - name: Verify APK package and signature
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging skydive-android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose skydive-android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: SkydiveAndroid-debug-apk
