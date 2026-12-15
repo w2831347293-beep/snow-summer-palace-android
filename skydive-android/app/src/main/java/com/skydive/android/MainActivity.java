@@ -27,10 +27,10 @@ public class MainActivity extends Activity {
         root.addView(label("SKYDIVE",30,true,white));root.addView(label("ANDROID AGENT  ·  设备端自主操作",12,true,accent),space(0,3,0,20));
         root.addView(label("把任务交给 AI。它观察屏幕、规划步骤并操作手机；你始终可以暂停或接管。",15,false,muted),space(0,0,0,18));
         cardTitle(root,"01  连接模型");
-        endpoint=field("API 地址（OpenAI 兼容）","https://api.openai.com",false);root.addView(endpoint,space(0,7,0,8));
-        model=field("视觉模型名称","gpt-4o-mini",false);root.addView(model,space(0,0,0,8));
+        endpoint=field("火山方舟 API 地址","https://ark.cn-beijing.volces.com/api/v3",false);root.addView(endpoint,space(0,7,0,8));
+        model=field("豆包视觉模型 ID","doubao-seed-2-1-pro-260915",false);root.addView(model,space(0,0,0,8));
         key=field("API Key（仅本次运行保存在内存）","",true);key.setSaveEnabled(false);root.addView(key,space(0,0,0,7));
-        root.addView(label("屏幕截图会发送到你填写的模型服务商。请勿在敏感页面运行；不要填写或分享密码、验证码。",12,false,muted),space(2,0,0,18));
+        root.addView(label("默认接入火山方舟豆包视觉模型。先在火山方舟开通模型并创建 API Key；模型 ID 必须与你账号实际开通的模型/推理接入点一致。屏幕截图会上传给火山方舟，请勿在敏感页面运行。",12,false,muted),space(2,0,0,18));
         cardTitle(root,"02  授权设备操作");
         Button access=button("开启无障碍操作服务",panel,white);root.addView(access,space(0,7,0,8));access.setOnClickListener(v->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         Button capture=button("开启屏幕观察（系统会弹出授权）",panel,white);root.addView(capture,space(0,0,0,8));capture.setOnClickListener(v->{MediaProjectionManager m=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);startActivityForResult(m.createScreenCaptureIntent(),REQ_CAPTURE);});
@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
     }
     private void startTask(){
         String e=endpoint.getText().toString().trim(),m=model.getText().toString().trim(),k=key.getText().toString().trim(),t=task.getText().toString().trim();
-        if(k.isEmpty()||t.isEmpty()){setStatus("请填写 API Key 和任务内容。");return;}
+        if(k.isEmpty()||t.isEmpty()||m.isEmpty()){setStatus("请填写豆包模型 ID、API Key 和任务内容。");return;}\n        if(!e.startsWith("https://")||e.length()<16){setStatus("API 地址必须是有效的 HTTPS 地址。");return;}
         if(engine!=null){setStatus("已有任务正在运行，请先停止。");return;}
         if(SkydiveAccessibilityService.get()==null){setStatus("尚未启用无障碍服务。请先完成第 02 步。");return;}
         if(ScreenCaptureService.get()==null||ScreenCaptureService.copyLatestFrame()==null){setStatus("尚未开启屏幕观察，或尚未采集到第一帧。");return;}
