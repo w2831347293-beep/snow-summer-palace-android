@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
         cardTitle(root,"01  连接模型");
         endpoint=field("API 地址（OpenAI 兼容）","https://api.openai.com",false);root.addView(endpoint,space(0,7,0,8));
         model=field("视觉模型名称","gpt-4o-mini",false);root.addView(model,space(0,0,0,8));
-        key=field("API Key（仅本次运行保存在内存）","",true);root.addView(key,space(0,0,0,7));
+        key=field("API Key（仅本次运行保存在内存）","",true);key.setSaveEnabled(false);root.addView(key,space(0,0,0,7));
         root.addView(label("屏幕截图会发送到你填写的模型服务商。请勿在敏感页面运行；不要填写或分享密码、验证码。",12,false,muted),space(2,0,0,18));
         cardTitle(root,"02  授权设备操作");
         Button access=button("开启无障碍操作服务",panel,white);root.addView(access,space(0,7,0,8));access.setOnClickListener(v->startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
