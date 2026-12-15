@@ -1,7 +1,7 @@
 name: Build Skydive Android APK
 on:
   push:
-    branches: [ skydive-android ]
+    branches: [ main, skydive-android ]
     paths: [ 'skydive-android/**', '.github/workflows/build-skydive.yml' ]
   workflow_dispatch:
 permissions:
