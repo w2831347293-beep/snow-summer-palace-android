@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
         paused=false;pauseButton.setText("Ⅱ  暂停 / 继续");runButton.setEnabled(false);
         AgentEngine active=new AgentEngine(e,m,k,new AgentEngine.Listener(){public void onStatus(String s){runOnUiThread(()->setStatus(s));}public boolean isPaused(){return paused;}});
         engine=active;
-        executor.execute(()->{try{active.run(t);}catch(InterruptedException ex){Thread.currentThread().interrupt();}catch(Exception ex){runOnUiThread(()->setStatus("执行失败："+ex.getMessage()));}finally{runOnUiThread(()->{if(engine==active)engine=null;runButton.setEnabled(true);});}});
+        executor.execute(()->{try{active.run(t);}catch(InterruptedException ex){Thread.currentThread().interrupt();}catch(Exception ex){if(engine==active)runOnUiThread(()->setStatus("执行失败："+ex.getMessage()));}finally{runOnUiThread(()->{if(engine==active)engine=null;runButton.setEnabled(true);});}});
     }
     private void stopEverything(String message){
         paused=false;AgentEngine active=engine;engine=null;if(active!=null)active.stop();
