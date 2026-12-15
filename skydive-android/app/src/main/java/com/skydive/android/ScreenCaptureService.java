@@ -120,7 +120,7 @@ public class ScreenCaptureService extends Service {
             ByteArrayOutputStream out = new ByteArrayOutputStream(96 * 1024);
             bitmap.compress(Bitmap.CompressFormat.JPEG, 55, out);
             latestFrameJpeg = out.toByteArray();
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             // Drop a frame instead of taking down the capture service.
         } finally {
             if (image != null) image.close();
